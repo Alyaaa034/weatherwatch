@@ -36,6 +36,17 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
 
+  weather-service:
+    build: ./weather-service
+    container_name: weatherwatch-weather-service
+    ports:
+      - "${WEATHER_SERVICE_PORT:-3001}:3001"
+    environment:
+      PORT: 3001
+      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/${MONGO_DB}?authSource=admin
+    depends_on:
+      - mongodb
+
 volumes:
   mongo_data:
   mysql_data:
