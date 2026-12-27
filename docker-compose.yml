@@ -23,6 +23,11 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   rabbitmq:
     image: rabbitmq:4-management
@@ -46,6 +51,25 @@ services:
       MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/${MONGO_DB}?authSource=admin
     depends_on:
       - mongodb
+
+  subscription-service:
+    build: ./subscription-service
+    container_name: weatherwatch-subscription-service
+    ports:
+      - "${SUBSCRIPTION_SERVICE_PORT:-3002}:3002"
+    environment:
+      PORT: 3002
+      DB_HOST: mysql
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      DB_NAME: ${MYSQL_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      WEATHER_SERVICE_URL: http://weather-service:3001
+    depends_on:
+      mysql:
+        condition: service_healthy
+      weather-service:
+        condition: service_started
 
 volumes:
   mongo_data:
