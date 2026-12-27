@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
+from flask import g, has_request_context
 
 from app.clients.open_meteo import CityNotFoundError, get_weather_from_open_meteo
+from app.clients.rabbit_publisher import publish_weather_updated
 from app.logger import log_json
 from app.models.weather_model import find_cached, ping_db, save_weather
 
@@ -31,6 +33,8 @@ def fetch_and_save(city, cached_doc):
         doc = {"city_key": city_key, **data, "updated_at": now}
         save_weather(city_key, doc)
         log_json("INFO", "Data cuaca berhasil diperbarui", city=city)
+        req_id = getattr(g, "request_id", "-") if has_request_context() else "-"
+        publish_weather_updated(doc["location"]["name"], now, doc["current"]["temperature"], req_id)
         return format_response(doc, stale=False), 200
     except CityNotFoundError as err:
         log_json("WARN", str(err), city=city)

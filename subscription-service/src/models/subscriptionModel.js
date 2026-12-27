@@ -56,6 +56,19 @@ async function listNotifications(userId) {
   return rows;
 }
 
+async function findSubscribersByCity(city) {
+  const [rows] = await pool.query("SELECT user_id FROM subscriptions WHERE city = ?", [city]);
+  return rows;
+}
+
+async function insertNotification(userId, city, message) {
+  await pool.query("INSERT INTO notifications (user_id, city, message) VALUES (?, ?, ?)", [
+    userId,
+    city,
+    message,
+  ]);
+}
+
 module.exports = {
   listFavorites,
   insertFavorite,
@@ -64,4 +77,6 @@ module.exports = {
   insertSubscription,
   removeSubscription,
   listNotifications,
+  findSubscribersByCity,
+  insertNotification,
 };
