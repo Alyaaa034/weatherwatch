@@ -7,7 +7,7 @@ const router = express.Router();
 function requireUser(req, res, next) {
   const userId = Number(req.header("X-User-Id"));
   if (!userId || !Number.isInteger(userId) || userId <= 0) {
-    return res.status(401).json({ error: "Header X-User-Id tidak valid atau tidak ada" });
+    return res.status(401).json({ message: "Silakan login terlebih dahulu" });
   }
   req.userId = userId;
   next();
@@ -16,6 +16,8 @@ function requireUser(req, res, next) {
 router.get("/health", subController.health);
 router.post("/auth/register", authController.register);
 router.post("/auth/login", authController.login);
+router.get("/auth/verify", authController.verify);
+router.post("/auth/resend", authController.resend);
 
 router.get("/favorites", requireUser, subController.getFavorites);
 router.post("/favorites", requireUser, subController.createFavorite);

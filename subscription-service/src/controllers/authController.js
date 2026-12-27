@@ -1,25 +1,39 @@
 const { logJson } = require("../logger");
-const { registerUser, loginUser } = require("../services/authService");
+const {
+  registerUser,
+  loginUser,
+  resendVerification,
+  verifyAccount,
+} = require("../services/authService");
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function register(req, res) {
   const name = (req.body?.name || "").trim();
   const email = (req.body?.email || "").trim().toLowerCase();
   const password = req.body?.password || "";
 
-  if (!name || !email || !password) {
-    return res.status(400).json({ error: "name, email, dan password wajib diisi" });
+  const errors = {};
+  if (!name) errors.name = "Nama wajib diisi";
+  if (!email) errors.email = "Email wajib diisi";
+  else if (!EMAIL_RE.test(email)) errors.email = "Format email tidak valid";
+  if (!password) errors.password = "Password wajib diisi";
+  else if (password.length < 8) errors.password = "Password minimal 8 karakter";
+
+  if (Object.keys(errors).length > 0) {
+    return res.status(400).json({ message: "Periksa kembali data yang dimasukkan", errors });
   }
 
   try {
     const user = await registerUser(name, email, password);
-    logJson("INFO", "User baru terdaftar", req.requestId, { user_id: user.id });
-    res.status(201).json(user);
+    logJson("INFO", "User baru terdaftar, email verifikasi dikirim", req.requestId, { user_id: user.id });
+    res.status(201).json({ message: "Registrasi berhasil. Silakan cek email untuk verifikasi akun.", user });
   } catch (err) {
     if (err.code === "ER_DUP_ENTRY") {
-      return res.status(409).json({ error: "Email sudah terdaftar" });
+      return res.status(409).json({ message: "Email sudah digunakan", errors: { email: "Email sudah digunakan" } });
     }
     logJson("ERROR", "Gagal register", req.requestId, { error: err.message });
-    res.status(500).json({ error: "Terjadi kesalahan server" });
+    res.status(500).json({ message: "Terjadi kesalahan pada server" });
   }
 }
 
@@ -27,22 +41,58 @@ async function login(req, res) {
   const email = (req.body?.email || "").trim().toLowerCase();
   const password = req.body?.password || "";
 
-  if (!email || !password) {
-    return res.status(400).json({ error: "email dan password wajib diisi" });
+  const errors = {};
+  if (!email) errors.email = "Email wajib diisi";
+  if (!password) errors.password = "Password wajib diisi";
+
+  if (Object.keys(errors).length > 0) {
+    return res.status(400).json({ message: "Periksa kembali data yang dimasukkan", errors });
   }
 
   try {
     const result = await loginUser(email, password);
-    if (!result) {
-      logJson("WARN", "Login gagal", req.requestId, { email });
-      return res.status(401).json({ error: "Email atau password salah" });
+    if (result.error) {
+      logJson("WARN", result.error.message, req.requestId, { email });
+      return res.status(result.error.status).json({ message: result.error.message });
     }
     logJson("INFO", "Login berhasil", req.requestId, { user_id: result.user.id });
-    res.json(result);
+    res.json({ message: "Login berhasil", ...result });
   } catch (err) {
     logJson("ERROR", "Gagal login", req.requestId, { error: err.message });
-    res.status(500).json({ error: "Terjadi kesalahan server" });
+    res.status(500).json({ message: "Terjadi kesalahan pada server" });
   }
 }
 
-module.exports = { register, login };
+async function verify(req, res) {
+  const token = (req.query?.token || "").trim();
+  const ok = token ? await verifyAccount(token) : false;
+
+  if (!ok) {
+    return res.status(400).send(
+      "<!doctype html><html lang='id'><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>Verifikasi Gagal</h2><p>Link verifikasi tidak valid atau sudah kedaluwarsa.</p></body></html>"
+    );
+  }
+  logJson("INFO", "Akun berhasil diverifikasi", req.requestId);
+  res.status(200).send(
+    "<!doctype html><html lang='id'><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>Email Terverifikasi</h2><p>Akun WeatherWatch Anda sudah aktif. Silakan kembali ke aplikasi untuk login.</p></body></html>"
+  );
+}
+
+async function resend(req, res) {
+  const email = (req.body?.email || "").trim().toLowerCase();
+  if (!email || !EMAIL_RE.test(email)) {
+    return res.status(400).json({ message: "Format email tidak valid", errors: { email: "Format email tidak valid" } });
+  }
+
+  try {
+    const result = await resendVerification(email);
+    if (result.error) return res.status(result.error.status).json({ message: result.error.message });
+    logJson("INFO", "Email verifikasi dikirim ulang", req.requestId, { email });
+    res.json({ message: "Link verifikasi telah dikirim ulang ke email Anda" });
+  } catch (err) {
+    logJson("ERROR", "Gagal kirim ulang email verifikasi", req.requestId, { error: err.message });
+    res.status(500).json({ message: "Gagal mengirim email verifikasi" });
+  }
+}
+
+module.exports = { register, login, verify, resend };

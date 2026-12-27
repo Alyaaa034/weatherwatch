@@ -10,6 +10,14 @@ const pool = mysql.createPool({
   connectionLimit: 10,
 });
 
+async function addColumnIfMissing(sql) {
+  try {
+    await pool.query(sql);
+  } catch (err) {
+    if (err.code !== "ER_DUP_FIELDNAME") throw err;
+  }
+}
+
 async function initDb() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
@@ -17,9 +25,17 @@ async function initDb() {
       name VARCHAR(100) NOT NULL,
       email VARCHAR(150) NOT NULL UNIQUE,
       password_hash VARCHAR(255) NOT NULL,
+      is_verified BOOLEAN DEFAULT TRUE,
+      verify_token VARCHAR(255) NULL,
+      verify_expires_at DATETIME NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  // Tambah kolom tanpa menghapus data lama; akun lama otomatis is_verified = TRUE
+  await addColumnIfMissing("ALTER TABLE users ADD COLUMN is_verified BOOLEAN DEFAULT TRUE");
+  await addColumnIfMissing("ALTER TABLE users ADD COLUMN verify_token VARCHAR(255) NULL");
+  await addColumnIfMissing("ALTER TABLE users ADD COLUMN verify_expires_at DATETIME NULL");
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS favorites (
