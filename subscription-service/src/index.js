@@ -1,0 +1,15 @@
+require("dotenv").config();
+const app = require("./app");
+const { initDb } = require("./models/db");
+const { logJson } = require("./logger");
+
+const PORT = process.env.PORT || process.env.SUBSCRIPTION_SERVICE_PORT || 3002;
+
+initDb()
+  .then(() => {
+    app.listen(PORT, () => logJson("INFO", `Subscription service berjalan di port ${PORT}`));
+  })
+  .catch((err) => {
+    logJson("ERROR", "Gagal inisialisasi database", "-", { error: err.message });
+    process.exit(1);
+  });

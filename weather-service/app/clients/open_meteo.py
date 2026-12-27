@@ -49,7 +49,6 @@ def get_weather_from_open_meteo(city):
     hr = forecast.get("hourly", {})
     dy = forecast.get("daily", {})
 
-    # Ambil 24 jam ke depan mulai dari jam saat ini
     times = hr.get("time", [])
     cur_hour = cur.get("time", "")[:13]
     start = next((i for i, t in enumerate(times) if t.startswith(cur_hour)), 0)
