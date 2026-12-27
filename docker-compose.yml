@@ -44,8 +44,6 @@ services:
   weather-service:
     build: ./weather-service
     container_name: weatherwatch-weather-service
-    ports:
-      - "${WEATHER_SERVICE_PORT:-3001}:3001"
     environment:
       PORT: 3001
       MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/${MONGO_DB}?authSource=admin
@@ -55,8 +53,6 @@ services:
   subscription-service:
     build: ./subscription-service
     container_name: weatherwatch-subscription-service
-    ports:
-      - "${SUBSCRIPTION_SERVICE_PORT:-3002}:3002"
     environment:
       PORT: 3002
       DB_HOST: mysql
@@ -65,11 +61,38 @@ services:
       DB_NAME: ${MYSQL_DB}
       JWT_SECRET: ${JWT_SECRET}
       WEATHER_SERVICE_URL: http://weather-service:3001
+      APP_URL: http://localhost:3000
+      MAILPIT_HOST: mailpit
+      MAILPIT_PORT: 1025
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
     depends_on:
       mysql:
         condition: service_healthy
       weather-service:
         condition: service_started
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: weatherwatch-mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+  gateway:
+    build: ./gateway
+    container_name: weatherwatch-gateway
+    ports:
+      - "${GATEWAY_PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET}
+      WEATHER_SERVICE_URL: http://weather-service:3001
+      SUBSCRIPTION_SERVICE_URL: http://subscription-service:3002
+      FRONTEND_ORIGIN: http://localhost:5173
+    depends_on:
+      - weather-service
+      - subscription-service
 
 volumes:
   mongo_data:
