@@ -64,18 +64,25 @@ async function login(req, res) {
 }
 
 async function verify(req, res) {
-  const token = (req.query?.token || "").trim();
-  const ok = token ? await verifyAccount(token) : false;
+  try {
+    const token = (req.query?.token || "").trim();
+    const ok = token ? await verifyAccount(token) : false;
 
-  if (!ok) {
-    return res.status(400).send(
-      "<!doctype html><html lang='id'><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>Verifikasi Gagal</h2><p>Link verifikasi tidak valid atau sudah kedaluwarsa.</p></body></html>"
+    if (!ok) {
+      return res.status(400).send(
+        "<!doctype html><html lang='id'><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>Verifikasi Gagal</h2><p>Link verifikasi tidak valid atau sudah kedaluwarsa.</p></body></html>"
+      );
+    }
+    logJson("INFO", "Akun berhasil diverifikasi", req.requestId);
+    res.status(200).send(
+      "<!doctype html><html lang='id'><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>Email Terverifikasi</h2><p>Akun WeatherWatch Anda sudah aktif. Silakan kembali ke aplikasi untuk login.</p></body></html>"
+    );
+  } catch (err) {
+    logJson("ERROR", "Gagal verifikasi email", req.requestId, { error: err.message });
+    res.status(500).send(
+      "<!doctype html><html lang='id'><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>Terjadi Kesalahan</h2><p>Verifikasi sedang bermasalah, coba lagi nanti.</p></body></html>"
     );
   }
-  logJson("INFO", "Akun berhasil diverifikasi", req.requestId);
-  res.status(200).send(
-    "<!doctype html><html lang='id'><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>Email Terverifikasi</h2><p>Akun WeatherWatch Anda sudah aktif. Silakan kembali ke aplikasi untuk login.</p></body></html>"
-  );
 }
 
 async function resend(req, res) {
