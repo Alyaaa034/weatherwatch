@@ -69,6 +69,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      REFRESH_INTERVAL_MINUTES: ${REFRESH_INTERVAL_MINUTES:-15}
     depends_on:
       mysql:
         condition: service_healthy
@@ -98,6 +99,16 @@ services:
     depends_on:
       - weather-service
       - subscription-service
+
+  frontend:
+    build: ./frontend
+    container_name: weatherwatch-frontend
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    environment:
+      VITE_API_URL: http://localhost:3000
+    depends_on:
+      - gateway
 
 volumes:
   mongo_data:
