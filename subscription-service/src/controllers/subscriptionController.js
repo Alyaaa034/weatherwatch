@@ -13,8 +13,13 @@ async function health(req, res) {
 }
 
 async function getFavorites(req, res) {
-  const rows = await subService.listFavorites(req.userId);
-  res.json({ message: "Data favorit berhasil dimuat", data: rows });
+  try {
+    const rows = await subService.listFavorites(req.userId);
+    res.json({ message: "Data favorit berhasil dimuat", data: rows });
+  } catch (err) {
+    logJson("ERROR", "Gagal memuat favorit", req.requestId, { error: err.message });
+    res.status(500).json({ message: "Gagal memuat favorit" });
+  }
 }
 
 async function createFavorite(req, res) {
@@ -36,20 +41,31 @@ async function createFavorite(req, res) {
     if (err.code === "ER_DUP_ENTRY") {
       return res.status(409).json({ message: "Kota sudah ada di favorit", errors: { city: "Kota sudah ada di favorit" } });
     }
+    logJson("ERROR", "Gagal menyimpan favorit", req.requestId, { error: err.message });
     res.status(500).json({ message: "Gagal menyimpan favorit" });
   }
 }
 
 async function deleteFavorite(req, res) {
-  const affected = await subService.removeFavorite(req.params.id, req.userId);
-  if (affected === 0) return res.status(404).json({ message: "Favorit tidak ditemukan" });
-  logJson("INFO", "Favorit dihapus", req.requestId, { user_id: req.userId, favorite_id: req.params.id });
-  res.json({ message: "Favorit berhasil dihapus" });
+  try {
+    const affected = await subService.removeFavorite(req.params.id, req.userId);
+    if (affected === 0) return res.status(404).json({ message: "Favorit tidak ditemukan" });
+    logJson("INFO", "Favorit dihapus", req.requestId, { user_id: req.userId, favorite_id: req.params.id });
+    res.json({ message: "Favorit berhasil dihapus" });
+  } catch (err) {
+    logJson("ERROR", "Gagal menghapus favorit", req.requestId, { error: err.message });
+    res.status(500).json({ message: "Gagal menghapus favorit" });
+  }
 }
 
 async function getSubscriptions(req, res) {
-  const rows = await subService.listSubscriptions(req.userId);
-  res.json({ message: "Data langganan berhasil dimuat", data: rows });
+  try {
+    const rows = await subService.listSubscriptions(req.userId);
+    res.json({ message: "Data langganan berhasil dimuat", data: rows });
+  } catch (err) {
+    logJson("ERROR", "Gagal memuat langganan", req.requestId, { error: err.message });
+    res.status(500).json({ message: "Gagal memuat langganan" });
+  }
 }
 
 async function createSubscription(req, res) {
@@ -71,20 +87,31 @@ async function createSubscription(req, res) {
     if (err.code === "ER_DUP_ENTRY") {
       return res.status(409).json({ message: "Kota sudah di-subscribe", errors: { city: "Kota sudah di-subscribe" } });
     }
+    logJson("ERROR", "Gagal menyimpan langganan", req.requestId, { error: err.message });
     res.status(500).json({ message: "Gagal menyimpan langganan" });
   }
 }
 
 async function deleteSubscription(req, res) {
-  const affected = await subService.removeSubscription(req.params.id, req.userId);
-  if (affected === 0) return res.status(404).json({ message: "Langganan tidak ditemukan" });
-  logJson("INFO", "Langganan dihapus", req.requestId, { user_id: req.userId, subscription_id: req.params.id });
-  res.json({ message: "Langganan berhasil dihapus" });
+  try {
+    const affected = await subService.removeSubscription(req.params.id, req.userId);
+    if (affected === 0) return res.status(404).json({ message: "Langganan tidak ditemukan" });
+    logJson("INFO", "Langganan dihapus", req.requestId, { user_id: req.userId, subscription_id: req.params.id });
+    res.json({ message: "Langganan berhasil dihapus" });
+  } catch (err) {
+    logJson("ERROR", "Gagal menghapus langganan", req.requestId, { error: err.message });
+    res.status(500).json({ message: "Gagal menghapus langganan" });
+  }
 }
 
 async function getNotifications(req, res) {
-  const rows = await subService.listNotifications(req.userId);
-  res.json({ message: "Data notifikasi berhasil dimuat", data: rows });
+  try {
+    const rows = await subService.listNotifications(req.userId);
+    res.json({ message: "Data notifikasi berhasil dimuat", data: rows });
+  } catch (err) {
+    logJson("ERROR", "Gagal memuat notifikasi", req.requestId, { error: err.message });
+    res.status(500).json({ message: "Gagal memuat notifikasi" });
+  }
 }
 
 module.exports = {

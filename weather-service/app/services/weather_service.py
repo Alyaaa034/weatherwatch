@@ -34,7 +34,10 @@ def fetch_and_save(city, cached_doc):
         save_weather(city_key, doc)
         log_json("INFO", "Data cuaca berhasil diperbarui", city=city)
         req_id = getattr(g, "request_id", "-") if has_request_context() else "-"
-        publish_weather_updated(doc["location"]["name"], now, doc["current"]["temperature"], req_id)
+        rain_chance = doc["hourly"][0]["rain_chance"] if doc.get("hourly") else 0
+        publish_weather_updated(
+            doc["location"]["name"], now, doc["current"]["temperature"], rain_chance, req_id
+        )
         return format_response(doc, stale=False), 200
     except CityNotFoundError as err:
         log_json("WARN", str(err), city=city)

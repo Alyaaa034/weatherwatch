@@ -8,11 +8,12 @@ RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://localhost:5672/")
 QUEUE_NAME = "weather.updated"
 
 
-def publish_weather_updated(city, updated_at, temperature, request_id):
+def publish_weather_updated(city, updated_at, temperature, rain_chance, request_id):
     payload = {
         "city": city,
         "updated_at": updated_at,
         "temperature": temperature,
+        "rain_chance": rain_chance,
         "request_id": request_id,
     }
     try:

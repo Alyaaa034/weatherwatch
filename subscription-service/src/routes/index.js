@@ -1,6 +1,7 @@
 const express = require("express");
 const authController = require("../controllers/authController");
 const subController = require("../controllers/subscriptionController");
+const profileController = require("../controllers/profileController");
 
 const router = express.Router();
 
@@ -28,5 +29,9 @@ router.post("/subscriptions", requireUser, subController.createSubscription);
 router.delete("/subscriptions/:id", requireUser, subController.deleteSubscription);
 
 router.get("/notifications", requireUser, subController.getNotifications);
+
+router.get("/profile", requireUser, profileController.getProfile);
+router.put("/profile", requireUser, profileController.updateProfile);
+router.put("/profile/password", requireUser, profileController.changePassword);
 
 module.exports = router;

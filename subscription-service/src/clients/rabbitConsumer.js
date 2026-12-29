@@ -26,9 +26,25 @@ async function startConsumer() {
         let data;
         try {
           data = JSON.parse(msg.content.toString());
-          const { city, temperature, request_id: requestId = "-" } = data;
+        } catch (err) {
+          logJson("WARN", "Pesan RabbitMQ bukan JSON valid, dibuang", "-", { error: err.message });
+          return ch.nack(msg, false, false);
+        }
+
+        if (!data?.city) {
+          logJson("WARN", "Pesan RabbitMQ tanpa field city, dibuang", data?.request_id || "-");
+          return ch.nack(msg, false, false);
+        }
+
+        const { city, temperature, rain_chance: rainChance = 0, request_id: requestId = "-" } = data;
+        try {
           const subs = await findSubscribersByCity(city);
-          const text = `Cuaca ${city} diperbarui: ${temperature}°C`;
+          let text = `Cuaca ${city} diperbarui: ${temperature}°C`;
+          if (Number(rainChance) >= 50) {
+            text = `Waspada hujan di ${city} (${rainChance}%). Bawa payung.`;
+          } else if (Number(temperature) >= 32) {
+            text = `Cuaca panas di ${city} (${temperature}°C).`;
+          }
 
           for (const row of subs) {
             await insertNotification(row.user_id, city, text);
@@ -40,10 +56,10 @@ async function startConsumer() {
           });
           ch.ack(msg);
         } catch (err) {
-          logJson("ERROR", "Gagal memproses event weather.updated", data?.request_id || "-", {
+          logJson("ERROR", "Gagal memproses event weather.updated", requestId, {
             error: err.message,
           });
-          ch.nack(msg, false, true);
+          setTimeout(() => ch.nack(msg, false, true), 2000);
         }
       },
       { noAck: false }

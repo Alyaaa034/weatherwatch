@@ -22,4 +22,23 @@ async function resolveCity(city, requestId) {
   }
 }
 
-module.exports = { resolveCity };
+async function refreshCityWeather(city, requestId) {
+  try {
+    const res = await fetch(`${WEATHER_URL}/weather/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Request-ID": requestId },
+      body: JSON.stringify({ city }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) {
+      logJson("WARN", "Refresh cuaca gagal", requestId, { city, status: res.status });
+    }
+  } catch (err) {
+    logJson("WARN", "Gagal menghubungi weather-service saat refresh", requestId, {
+      city,
+      error: err.message,
+    });
+  }
+}
+
+module.exports = { resolveCity, refreshCityWeather };

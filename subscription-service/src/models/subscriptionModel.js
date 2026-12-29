@@ -50,7 +50,7 @@ async function removeSubscription(id, userId) {
 
 async function listNotifications(userId) {
   const [rows] = await pool.query(
-    "SELECT id, city, message, is_read, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC",
+    "SELECT id, city, message, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC",
     [userId]
   );
   return rows;
@@ -69,6 +69,11 @@ async function insertNotification(userId, city, message) {
   ]);
 }
 
+async function listDistinctSubscribedCities() {
+  const [rows] = await pool.query("SELECT DISTINCT city FROM subscriptions");
+  return rows;
+}
+
 module.exports = {
   listFavorites,
   insertFavorite,
@@ -79,4 +84,5 @@ module.exports = {
   listNotifications,
   findSubscribersByCity,
   insertNotification,
+  listDistinctSubscribedCities,
 };

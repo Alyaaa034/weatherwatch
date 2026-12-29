@@ -7,7 +7,6 @@ const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
 
 function verifyJwt(req, res, next) {
-  delete req.headers["x-user-id"];
   const auth = req.header("Authorization") || "";
   if (!auth.startsWith("Bearer ")) {
     return res.status(401).json({ message: "Silakan login terlebih dahulu" });
@@ -33,5 +32,6 @@ router.use("/api/auth", ctrl.proxySubscription);
 router.use("/api/favorites", verifyJwt, ctrl.proxySubscription);
 router.use("/api/subscriptions", verifyJwt, ctrl.proxySubscription);
 router.use("/api/notifications", verifyJwt, ctrl.proxySubscription);
+router.use("/api/profile", verifyJwt, ctrl.proxySubscription);
 
 module.exports = router;

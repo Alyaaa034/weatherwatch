@@ -16,6 +16,35 @@ async function findUserByEmail(email) {
   return rows[0] || null;
 }
 
+async function findProfileById(userId) {
+  const [rows] = await pool.query(
+    "SELECT id, name, email, is_verified, created_at FROM users WHERE id = ?",
+    [userId]
+  );
+  if (!rows[0]) return null;
+  const [[favCount]] = await pool.query("SELECT COUNT(*) AS total FROM favorites WHERE user_id = ?", [userId]);
+  const [[subCount]] = await pool.query("SELECT COUNT(*) AS total FROM subscriptions WHERE user_id = ?", [userId]);
+  return {
+    ...rows[0],
+    is_verified: Boolean(rows[0].is_verified),
+    favorites_count: favCount.total,
+    subscriptions_count: subCount.total,
+  };
+}
+
+async function findUserPasswordById(userId) {
+  const [rows] = await pool.query("SELECT id, password_hash FROM users WHERE id = ?", [userId]);
+  return rows[0] || null;
+}
+
+async function updateNameById(userId, name) {
+  await pool.query("UPDATE users SET name = ? WHERE id = ?", [name, userId]);
+}
+
+async function updatePasswordById(userId, passwordHash) {
+  await pool.query("UPDATE users SET password_hash = ? WHERE id = ?", [passwordHash, userId]);
+}
+
 async function updateVerifyToken(userId, token, expiresAt) {
   await pool.query(
     "UPDATE users SET verify_token = ?, verify_expires_at = ? WHERE id = ?",
@@ -36,4 +65,13 @@ async function verifyUserByToken(token) {
   return true;
 }
 
-module.exports = { createUser, findUserByEmail, updateVerifyToken, verifyUserByToken };
+module.exports = {
+  createUser,
+  findUserByEmail,
+  findProfileById,
+  findUserPasswordById,
+  updateNameById,
+  updatePasswordById,
+  updateVerifyToken,
+  verifyUserByToken,
+};

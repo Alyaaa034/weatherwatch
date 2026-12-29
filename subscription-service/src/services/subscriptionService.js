@@ -1,4 +1,4 @@
-const { resolveCity } = require("../clients/weatherClient");
+const { resolveCity, refreshCityWeather } = require("../clients/weatherClient");
 const {
   listFavorites,
   insertFavorite,
@@ -20,6 +20,7 @@ async function addSubscription(userId, cityInput, requestId) {
   const resolved = await resolveCity(cityInput, requestId);
   if (resolved.error) return resolved;
   const id = await insertSubscription(userId, resolved.cityName);
+  refreshCityWeather(resolved.cityName, requestId);
   return { id, city: resolved.cityName };
 }
 
