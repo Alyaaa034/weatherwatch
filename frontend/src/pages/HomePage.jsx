@@ -18,16 +18,14 @@ function dayName(dateStr) {
   return new Date(`${dateStr}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long" });
 }
 
-function formatTemp(celsius, unit = "C") {
+function formatTemp(celsius) {
   if (celsius == null) return "-";
-  const val = unit === "F" ? (celsius * 9) / 5 + 32 : celsius;
-  return `${Math.round(val)}°${unit}`;
+  return `${Math.round(celsius)}°C`;
 }
 
 export default function HomePage({ user, showToast, askConfirm }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const unit = "C";
   const paramCity = params.get("city");
   const [city, setCity] = useState(paramCity || "Jakarta");
   const [query, setQuery] = useState("");
@@ -235,7 +233,7 @@ export default function HomePage({ user, showToast, askConfirm }) {
                 <div className="flex items-center justify-between py-2">
                   <div>
                     <div className="text-5xl font-display font-bold tabular-nums">
-                      {formatTemp(cur.temperature, unit)}
+                      {formatTemp(cur.temperature)}
                     </div>
                     <div className="text-base text-[#3D4F70] font-medium">{info.label}</div>
                   </div>
@@ -296,7 +294,7 @@ export default function HomePage({ user, showToast, askConfirm }) {
                     <div className="glass-card-subtle rounded-2xl p-4 flex flex-col justify-between">
                       <span className="text-sm font-semibold text-[#3D4F70]">Terasa Seperti</span>
                       <div className="text-2xl font-display font-semibold tabular-nums">
-                        {formatTemp(cur.apparent_temperature, unit)}
+                        {formatTemp(cur.apparent_temperature)}
                       </div>
                     </div>
                     <div className="glass-card-subtle rounded-2xl p-4 flex flex-col justify-between">
@@ -340,7 +338,7 @@ export default function HomePage({ user, showToast, askConfirm }) {
             {user && (
               <section className="glass-card rounded-3xl p-6 flex flex-col gap-3">
                 <h2 className="text-xl font-semibold">Prakiraan 24 Jam</h2>
-                <HourlyChart hourly={weather.hourly} unit={unit} />
+                <HourlyChart hourly={weather.hourly} />
               </section>
             )}
 
@@ -359,7 +357,7 @@ export default function HomePage({ user, showToast, askConfirm }) {
                         <span className="material-symbols-outlined text-3xl text-[#175CD3]">{di.icon}</span>
                         <span className="text-xs text-[#3D4F70]">{di.label}</span>
                         <span className="text-xs font-mono font-semibold">
-                          {formatTemp(d.temp_max, unit)} / {formatTemp(d.temp_min, unit)}
+                          {formatTemp(d.temp_max)} / {formatTemp(d.temp_min)}
                         </span>
                       </div>
                     );
@@ -407,7 +405,7 @@ export default function HomePage({ user, showToast, askConfirm }) {
                               {fw ? (
                                 <div className="flex items-center justify-between text-xs text-[#3D4F70]">
                                   <span className="font-display font-bold text-base text-[#0F1E3D]">
-                                    {formatTemp(fw.temperature, unit)}
+                                    {formatTemp(fw.temperature)}
                                   </span>
                                   <span>
                                     {fi.label} · {fw.humidity}%
@@ -428,7 +426,7 @@ export default function HomePage({ user, showToast, askConfirm }) {
                     <div className="glass-card-subtle rounded-xl px-3 py-2 flex justify-between text-sm">
                       <span>Jemur pakaian</span>
                       <span className="font-semibold text-[#0B357A]">
-                        {rainChance > 50 ? "Kurang ideal" : "Cocok"}
+                        {rainChance >= 50 ? "Kurang ideal" : "Cocok"}
                       </span>
                     </div>
                     <div className="glass-card-subtle rounded-xl px-3 py-2 flex justify-between text-sm">

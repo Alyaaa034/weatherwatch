@@ -79,10 +79,10 @@ export function SunArc({ sunrise, sunset, currentTime }) {
   );
 }
 
-export function HourlyChart({ hourly = [], unit = "C" }) {
+export function HourlyChart({ hourly = [] }) {
   const data = hourly.map((h, i) => ({
     jam: i === 0 ? "Skrg" : h.time.slice(11, 16),
-    suhu: unit === "F" ? Math.round((h.temperature * 9) / 5 + 32) : h.temperature,
+    suhu: h.temperature,
   }));
 
   return (
@@ -97,7 +97,7 @@ export function HourlyChart({ hourly = [], unit = "C" }) {
           </defs>
           <XAxis dataKey="jam" tick={{ fontSize: 11, fill: "#3D4F70" }} />
           <YAxis tick={{ fontSize: 11, fill: "#3D4F70" }} unit="°" domain={["auto", "auto"]} />
-          <Tooltip formatter={(v) => [`${v}°${unit}`, "Suhu"]} />
+          <Tooltip formatter={(v) => [`${v}°C`, "Suhu"]} />
           <Area type="monotone" dataKey="suhu" stroke="#175CD3" strokeWidth={2.5} fill="url(#suhuFill)" />
         </AreaChart>
       </ResponsiveContainer>
