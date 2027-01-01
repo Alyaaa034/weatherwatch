@@ -1,70 +1,126 @@
 # WeatherWatch
 
-Proyek ini adalah tugas UAS mata kuliah Microservices Architecture (studi kasus Group C: Weather Monitoring & Subscription System). Aplikasi ini dibuat dari awal untuk memantau cuaca berdasarkan lokasi dan mengirim notifikasi di dalam aplikasi saat data cuaca diperbarui.
+Tugas UAS Microservices Architecture (RPL-MSA01), Group C: **Weather Monitoring & Subscription System**.
 
-## Rencana Fitur
+## Studi Kasus
+Sistem mengambil data cuaca dari external API (Open-Meteo) berdasarkan lokasi. Pengunjung bisa melihat dan mencari cuaca tanpa login. Login hanya diperlukan untuk menyimpan lokasi favorit dan berlangganan notifikasi di dalam aplikasi.
 
-Semua fitur berikut masih berupa rencana dan belum diimplementasikan:
+## Fitur
+**Tanpa login**
+- Landing page langsung menampilkan cuaca (lokasi awal: Jakarta)
+- Pencarian lokasi: suhu, kelembapan, kondisi, dan prakiraan
+- Refresh data cuaca secara manual
 
-- Halaman utama yang langsung menampilkan cuaca suatu lokasi tanpa perlu login.
-- Pencarian lokasi untuk melihat suhu, kelembapan, kondisi, dan prakiraan cuaca dari Open-Meteo.
-- Penyimpanan data cuaca terakhir sebagai cadangan jika API Open-Meteo gagal diakses.
-- Login dan registrasi pengguna dengan JWT untuk menyimpan lokasi favorit dan berlangganan notifikasi.
-- Notifikasi di dalam aplikasi setiap kali data cuaca lokasi langganan diperbarui lewat event `weather.updated`.
+**Dengan login**
+- Registrasi dengan verifikasi email (password minimal 8 karakter: huruf besar, kecil, angka, dan simbol), login, ubah nama dan password
+- Simpan dan hapus lokasi favorit
+- Berlangganan dan berhenti berlangganan notifikasi kota
+- Notifikasi di dalam aplikasi saat data cuaca kota langganan diperbarui
+- Data yang lebih lengkap (grafik 24 jam, peluang hujan, indeks aktivitas)
 
-## Pilihan Teknologi
+**Keandalan**
+- Jika Open-Meteo gagal, data terakhir tetap ditampilkan beserta waktu pembaruannya
+- Kota langganan diperbarui otomatis tiap `REFRESH_INTERVAL_MINUTES` menit (tambahan, di luar kebutuhan wajib)
 
-- **React (Vite)**: dipakai untuk frontend karena ringan, cepat saat pengembangan, dan mudah dibuat responsif.
-- **Express.js (API Gateway)**: dipakai sebagai satu-satunya pintu masuk dari frontend sekaligus tempat verifikasi token JWT.
-- **Python Flask (Weather Service)**: dipakai untuk mengambil data dari Open-Meteo karena sintaks Python ringkas dan mudah dibaca.
-- **MongoDB**: dipakai oleh Weather Service karena data cuaca dari API berbentuk JSON sehingga cocok disimpan sebagai dokumen.
-- **MySQL**: dipakai oleh Subscription Service karena data user, lokasi favorit, langganan, dan notifikasi saling berelasi.
-- **RabbitMQ**: dipakai sebagai message broker untuk mengirim event `weather.updated` secara asynchronous antar-service.
-- **Docker Compose**: dipakai supaya semua database dan service bisa dijalankan bersamaan dengan satu perintah.
+## Technology Stack
+| Bagian | Teknologi | Alasan |
+|---|---|---|
+| Frontend | React, Vite, Tailwind CSS, Recharts | Ringan, cepat dikembangkan, mudah dibuat responsif |
+| API Gateway | Node.js, Express | Satu pintu masuk dan tempat verifikasi JWT |
+| Weather Service | Python, Flask | Sintaks ringkas untuk mengambil dan mengolah data API |
+| Database cuaca | MongoDB | Data cuaca berbentuk JSON, cocok disimpan sebagai dokumen |
+| Subscription Service | Node.js, Express | Cocok untuk REST API dan consumer RabbitMQ |
+| Database pengguna | MySQL | User, favorit, langganan, dan notifikasi saling berelasi |
+| Message broker | RabbitMQ | Event `weather.updated` secara asynchronous |
+| Email | Nodemailer (Gmail SMTP atau Mailpit) | Verifikasi akun |
+| Deployment | Docker Compose | Semua komponen jalan dengan satu perintah |
 
-## Rencana Arsitektur
+## Arsitektur
+![Diagram arsitektur](docs/arsitektur.png)
+Penjelasan lengkap: [docs/arsitektur.md](docs/arsitektur.md)
 
-Seluruh permintaan dari `frontend` nantinya masuk lewat `gateway`. Data cuaca diurus oleh `weather-service` (MongoDB), sedangkan data akun, favorit, langganan, dan notifikasi diurus oleh `subscription-service` (MySQL). Keduanya terhubung lewat RabbitMQ untuk pertukaran event `weather.updated`.
+## Resilience Pattern
+| Pattern | Penerapan |
+|---|---|
+| Timeout | Weather Service ke Open-Meteo 5 detik; Gateway ke service 20 detik |
+| Retry | Panggilan Open-Meteo dicoba maksimal 3 kali, jeda 1 detik |
+| Fallback | Data terakhir di MongoDB ditampilkan dengan tanda `stale` |
 
-Diagram arsitektur dan dokumentasi API akan ditaruh di folder `docs/` pada tahap berikutnya.
+Tambahan: queue RabbitMQ durable dan pesan persistent, sehingga event yang sudah masuk antrean tetap tersimpan saat Subscription Service mati.
 
 ## Struktur Folder
-
-- `frontend/` - aplikasi web React 
-- `gateway/` - API Gateway Express 
-- `weather-service/` - service cuaca Flask + MongoDB 
-- `subscription-service/` - service user dan notifikasi Express + MySQL
-- `docs/` - tempat diagram arsitektur dan catatan pengujian
-- `docker-compose.yml` - konfigurasi container Docker
-- `.env.example` - contoh environment variable
-
-## Konfigurasi Awal
-
-Salin file `.env.example` menjadi `.env`, lalu isi nilainya sesuai kebutuhan lokal:
-
-```bash
-cp .env.example .env
+```
+frontend/              aplikasi web React
+gateway/               API Gateway
+weather-service/       service cuaca (Flask + MongoDB)
+subscription-service/  akun, favorit, langganan, notifikasi (Express + MySQL)
+docs/                  arsitektur, dokumentasi API, hasil pengujian
+tests/e2e.ps1          tes end-to-end dan simulasi kegagalan
+docker-compose.yml
+.env.example
 ```
 
-Port default yang dipakai untuk tiap layanan:
-- `FRONTEND_PORT=5173`
-- `GATEWAY_PORT=3000`
-- `WEATHER_SERVICE_PORT=3001`
-- `SUBSCRIPTION_SERVICE_PORT=3002`
+## Konfigurasi
+Salin contoh konfigurasi, lalu ganti nilainya.
 
-File `.env` tidak ikut di-commit ke Git supaya password tetap aman.
-
-## Cara Menjalankan (Tahap 1)
-
-Saat ini `docker-compose.yml` baru menjalankan database dan message broker saja:
-
+```powershell
+Copy-Item .env.example .env   # Windows
+```
 ```bash
-docker compose up -d
+cp .env.example .env          # Linux / macOS
 ```
 
-Setelah dijalankan, layanan yang aktif:
-- MongoDB di port `27017`
-- MySQL di port `3306`
-- RabbitMQ di port `5672` dan tampilan webnya di `http://localhost:15672`
+| Variabel | Fungsi |
+|---|---|
+| `MONGO_USER`, `MONGO_PASSWORD`, `MONGO_DB` | Database Weather Service |
+| `MYSQL_ROOT_PASSWORD`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DB` | Database Subscription Service |
+| `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | Akun RabbitMQ |
+| `JWT_SECRET` | Kunci tanda tangan token, isi dengan teks acak yang panjang |
+| `GATEWAY_PORT`, `FRONTEND_PORT` | Port di komputer. Biarkan 3000 dan 5173, karena alamat ini juga dipakai untuk CORS dan link verifikasi |
+| `SMTP_USER`, `SMTP_PASS` | Opsional. Gmail dan App Password. Jika kosong, email masuk ke Mailpit |
+| `REFRESH_INTERVAL_MINUTES` | Jeda pembaruan otomatis (default 15) |
 
-Langkah menjalankan service aplikasi dan pengujian akan ditambahkan setelah kodenya selesai dibuat.
+File `.env` tidak ikut di-commit.
+
+## Cara Menjalankan
+Kebutuhan: Docker Desktop dan koneksi internet.
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+Tunggu sampai MySQL berstatus *healthy*, lalu buka:
+
+| Layanan | Alamat |
+|---|---|
+| Aplikasi | http://localhost:5173 |
+| API Gateway | http://localhost:3000/health |
+| Mailpit (email lokal) | http://localhost:8025 |
+| RabbitMQ Management | http://localhost:15672 |
+
+**Membuat akun:** daftar di aplikasi, lalu klik link verifikasi. Jika `SMTP_USER` kosong, buka email tersebut di Mailpit (http://localhost:8025). Link verifikasi harus dibuka di komputer yang menjalankan aplikasi.
+
+Menghentikan: `docker compose down`. Tambahkan `-v` untuk ikut menghapus semua data.
+
+## Cara Menguji
+Jalankan dari folder proyek dengan akun yang sudah diverifikasi (Windows PowerShell):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tests\e2e.ps1 -Email "email-akun" -Password "password-akun"
+```
+
+Script ini menguji alur utama dan mematikan `weather-service` serta `subscription-service` secara bergantian, lalu menyalakannya lagi. Hasilnya ada di [docs/hasil-pengujian.md](docs/hasil-pengujian.md).
+
+## Menelusuri Log
+Semua service menulis log JSON dengan `request_id` yang diteruskan lewat header `X-Request-ID` dan isi event RabbitMQ.
+
+```powershell
+curl.exe -X POST http://localhost:3000/api/weather/refresh -H "X-Request-ID: demo-1" -H "Content-Type: application/json" -d '{\"city\":\"Padang\"}'
+docker compose logs gateway weather-service subscription-service | Select-String "demo-1"
+```
+
+## Dokumentasi Lain
+- [Arsitektur](docs/arsitektur.md)
+- [Dokumentasi API](docs/api.md)
+- [Hasil Pengujian](docs/hasil-pengujian.md)
