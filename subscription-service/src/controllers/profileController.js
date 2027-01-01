@@ -1,4 +1,5 @@
 const { logJson } = require("../logger");
+const { validatePassword } = require("../passwordValidator");
 const profileService = require("../services/profileService");
 
 async function getProfile(req, res) {
@@ -33,8 +34,8 @@ async function changePassword(req, res) {
 
   const errors = {};
   if (!currentPassword) errors.current_password = "Password lama wajib diisi";
-  if (!newPassword) errors.new_password = "Password baru wajib diisi";
-  else if (newPassword.length < 8) errors.new_password = "Password baru minimal 8 karakter";
+  const pwErr = validatePassword(newPassword, "Password baru");
+  if (pwErr) errors.new_password = pwErr;
   if (!confirmPassword) errors.confirm_password = "Konfirmasi password baru wajib diisi";
   else if (confirmPassword !== newPassword) {
     errors.confirm_password = "Konfirmasi password baru tidak cocok";

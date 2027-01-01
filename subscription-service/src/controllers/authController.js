@@ -1,4 +1,5 @@
 const { logJson } = require("../logger");
+const { validatePassword } = require("../passwordValidator");
 const {
   registerUser,
   loginUser,
@@ -17,8 +18,8 @@ async function register(req, res) {
   if (!name) errors.name = "Nama wajib diisi";
   if (!email) errors.email = "Email wajib diisi";
   else if (!EMAIL_RE.test(email)) errors.email = "Format email tidak valid";
-  if (!password) errors.password = "Password wajib diisi";
-  else if (password.length < 8) errors.password = "Password minimal 8 karakter";
+  const pwErr = validatePassword(password, "Password");
+  if (pwErr) errors.password = pwErr;
 
   if (Object.keys(errors).length > 0) {
     return res.status(400).json({ message: "Periksa kembali data yang dimasukkan", errors });

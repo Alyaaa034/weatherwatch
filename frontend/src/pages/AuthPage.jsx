@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, saveAuth } from "../api/client";
-import PasswordInput from "../components/PasswordInput";
+import PasswordInput, { validatePassword } from "../components/PasswordInput";
 
 export default function AuthPage({ onLoginSuccess, showToast }) {
   const navigate = useNavigate();
@@ -31,8 +31,8 @@ export default function AuthPage({ onLoginSuccess, showToast }) {
       const localErrors = {};
       if (!form.name.trim()) localErrors.name = "Nama wajib diisi";
       if (!form.email.trim()) localErrors.email = "Email wajib diisi";
-      if (!form.password) localErrors.password = "Password wajib diisi";
-      else if (form.password.length < 8) localErrors.password = "Password minimal 8 karakter";
+      const pwErr = validatePassword(form.password, "Password");
+      if (pwErr) localErrors.password = pwErr;
       if (!form.confirmPassword) localErrors.confirmPassword = "Konfirmasi password wajib diisi";
       else if (form.confirmPassword !== form.password) {
         localErrors.confirmPassword = "Konfirmasi password tidak cocok";

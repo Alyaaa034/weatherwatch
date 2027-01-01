@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
-import PasswordInput from "../components/PasswordInput";
+import PasswordInput, { validatePassword } from "../components/PasswordInput";
 
 export default function ProfilePage({ user, onUserUpdate, onLogout, showToast }) {
   const navigate = useNavigate();
@@ -54,8 +54,8 @@ export default function ProfilePage({ user, onUserUpdate, onLogout, showToast })
     setPwErrors({});
     const localErrors = {};
     if (!pwForm.current_password) localErrors.current_password = "Password lama wajib diisi";
-    if (!pwForm.new_password) localErrors.new_password = "Password baru wajib diisi";
-    else if (pwForm.new_password.length < 8) localErrors.new_password = "Minimal 8 karakter";
+    const pwErr = validatePassword(pwForm.new_password, "Password baru");
+    if (pwErr) localErrors.new_password = pwErr;
     if (!pwForm.confirm_password) localErrors.confirm_password = "Konfirmasi password wajib diisi";
     else if (pwForm.confirm_password !== pwForm.new_password) {
       localErrors.confirm_password = "Konfirmasi password baru tidak cocok";

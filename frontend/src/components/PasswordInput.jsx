@@ -1,5 +1,15 @@
 import { useState } from "react";
 
+const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+
+export function validatePassword(password, label = "Password") {
+  if (!password) return `${label} wajib diisi`;
+  if (!PASSWORD_RE.test(password)) {
+    return `${label} minimal 8 karakter, harus ada huruf besar, kecil, angka, dan simbol`;
+  }
+  return "";
+}
+
 export default function PasswordInput({ value, onChange, placeholder, error }) {
   const [show, setShow] = useState(false);
 
